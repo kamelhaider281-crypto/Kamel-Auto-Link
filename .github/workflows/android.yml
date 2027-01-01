@@ -6,46 +6,35 @@ workflow_dispatch:
 jobs:
 build:
 runs-on: ubuntu-latest
-steps:
-- name: Checkout repository
-uses: actions/checkout@v4
 
-  - name: Setup Java
-    uses: actions/setup-java@v4
+steps:
+  - uses: actions/checkout@v4
+
+  - uses: actions/setup-java@v4
     with:
       distribution: temurin
       java-version: '17'
 
   - name: Download Gradle
-    run: |
-      curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
-      unzip -q gradle.zip
+    run: curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip && unzip -q gradle.zip
 
-  - name: Extract and Build APK
+  - name: Extract Project
     run: |
-      set -e
       mkdir -p build-src
-      ZIP_FILE=$(find . -maxdepth 2 -type f -name "*.zip" | head -n 1)
-      if [ -z "$ZIP_FILE" ]; then
-        echo "ERROR: ZIP file not found"
-        exit 1
-      fi
-      unzip -q "$ZIP_FILE" -d build-src
-      PROJECT_FILE=$(find build-src -type f -name "settings.gradle.kts" -print -quit)
+      unzip -q Kamel_Auto_Link_Phone_Build_Guide.zip -d build-src
+
+  - name: Build APK
+    run: |
+      PROJECT_FILE=$(find build-src -name settings.gradle.kts -print -quit)
       if [ -z "$PROJECT_FILE" ]; then
-        echo "ERROR: settings.gradle.kts not found"
+        echo "Project not found"
         exit 1
       fi
       PROJECT_DIR=$(dirname "$PROJECT_FILE")
-      echo "PROJECT FOUND: $PROJECT_DIR"
       cd "$PROJECT_DIR"
       "$GITHUB_WORKSPACE/gradle-8.9/bin/gradle" assembleDebug
-      mkdir -p "$GITHUB_WORKSPACE/apk-output"
-      cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk-output/Kamel-Auto-Link.apk"
 
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
+  - uses: actions/upload-artifact@v4
     with:
-      name: Kamel-Auto-Link
-      path: apk-output/Kamel-Auto-Link.apk
-      if-no-files-found: error
+      name: Kamel-Auto-Link-APK
+      path: build-src/**/build/outputs/apk/debug/*.apk
