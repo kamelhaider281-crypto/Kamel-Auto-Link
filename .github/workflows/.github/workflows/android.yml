@@ -33,7 +33,17 @@ jobs:
 
       - name: Build APK
         run: |
-          PROJECT_DIR=$(find build-src -name settings.gradle.kts -print -quit | xargs dirname)
+          mkdir -p build-src
+unzip -q *.zip -d build-src
+
+PROJECT_DIR=$(find build-src -name settings.gradle.kts -print -quit | xargs dirname)
+
+if [ -z "$PROJECT_DIR" ]; then
+  echo "ERROR: Gradle project not found"
+  exit 1
+fi
+
+echo "Project directory: $PROJECT_DIR"
           if [ -z "$PROJECT_DIR" ]; then
             echo "Project files not found"
             exit 1
