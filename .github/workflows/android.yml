@@ -28,26 +28,23 @@ jobs:
 
       - name: Extract project
         run: |
-          mkdir build-src
+          mkdir -p build-src
           unzip -q Kamel_Auto_Link_Phone_Build_Guide.zip -d build-src
+
+      - name: Find Gradle project
+        run: |
+          PROJECT_FILE=$(find build-src -name settings.gradle.kts -print -quit)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: Gradle project not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: |
-          mkdir -p build-src
-unzip -q *.zip -d build-src
-
-PROJECT_DIR=$(find build-src -name settings.gradle.kts -print -quit | xargs dirname)
-
-if [ -z "$PROJECT_DIR" ]; then
-  echo "ERROR: Gradle project not found"
-  exit 1
-fi
-
-echo "Project directory: $PROJECT_DIR"
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "Project files not found"
-            exit 1
-          fi
           cd "$PROJECT_DIR"
           gradle assembleDebug
 
@@ -55,4 +52,5 @@ echo "Project directory: $PROJECT_DIR"
         uses: actions/upload-artifact@v4
         with:
           name: Kamel-Auto-Link-APK
-          path: build-src/**/app/build/outputs/apk/debug/*.apk
+          path: build-src/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
