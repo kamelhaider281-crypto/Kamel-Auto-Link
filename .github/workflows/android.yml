@@ -2,10 +2,6 @@ name: Build Kamel Auto Link APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '*.zip'
-      - '.github/workflows/android.yml'
 
 jobs:
   build:
@@ -21,30 +17,30 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Extract project
+      - name: Extract ZIP
         run: |
           mkdir -p build-src
           unzip -q Kamel_Auto_Link_Phone_Build_Guide.zip -d build-src
 
-      - name: Find Gradle project
+      - name: Locate project
         run: |
+          echo "FILES FOUND:"
+          find build-src -maxdepth 5 -type f | head -100
+
           PROJECT_FILE=$(find build-src -name settings.gradle.kts -print -quit)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: Gradle project not found"
+            echo "ERROR: settings.gradle.kts NOT FOUND"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "PROJECT FOUND: $PROJECT_DIR"
 
       - name: Build APK
         run: |
+          echo "Building from: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           gradle assembleDebug
 
