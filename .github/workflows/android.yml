@@ -6,10 +6,9 @@ workflow_dispatch:
 jobs:
 build:
 runs-on: ubuntu-latest
-
 steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
+- name: Checkout repository
+uses: actions/checkout@v4
 
   - name: Setup Java
     uses: actions/setup-java@v4
@@ -25,44 +24,24 @@ steps:
   - name: Extract and Build APK
     run: |
       set -e
-
       mkdir -p build-src
-
       ZIP_FILE=$(find . -maxdepth 2 -type f -name "*.zip" | head -n 1)
-
       if [ -z "$ZIP_FILE" ]; then
-        echo "ERROR: No ZIP file found in repository"
+        echo "ERROR: ZIP file not found"
         exit 1
       fi
-
-      echo "ZIP FOUND: $ZIP_FILE"
       unzip -q "$ZIP_FILE" -d build-src
-
       PROJECT_FILE=$(find build-src -type f -name "settings.gradle.kts" -print -quit)
-
       if [ -z "$PROJECT_FILE" ]; then
         echo "ERROR: settings.gradle.kts not found"
-        find build-src -maxdepth 4 -type f
         exit 1
       fi
-
       PROJECT_DIR=$(dirname "$PROJECT_FILE")
-
       echo "PROJECT FOUND: $PROJECT_DIR"
-
       cd "$PROJECT_DIR"
-
-      ../gradle-8.9/bin/gradle assembleDebug
-
-      APK_PATH=$(find . -type f -name "*.apk" -path "*/outputs/apk/debug/*" -print -quit)
-
-      if [ -z "$APK_PATH" ]; then
-        echo "ERROR: APK was not generated"
-        exit 1
-      fi
-
+      "$GITHUB_WORKSPACE/gradle-8.9/bin/gradle" assembleDebug
       mkdir -p "$GITHUB_WORKSPACE/apk-output"
-      cp "$APK_PATH" "$GITHUB_WORKSPACE/apk-output/Kamel-Auto-Link.apk"
+      cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/apk-output/Kamel-Auto-Link.apk"
 
   - name: Upload APK
     uses: actions/upload-artifact@v4
