@@ -1,0 +1,48 @@
+name: Build Kamel Auto Link APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: |
+          mkdir build-src
+          unzip -q Kamel_Auto_Link_Phone_Build_Guide.zip -d build-src
+
+      - name: Build APK
+        run: |
+          PROJECT_DIR=$(find build-src -name settings.gradle.kts -print -quit | xargs dirname)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Project files not found"
+            exit 1
+          fi
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kamel-Auto-Link-APK
+          path: build-src/**/app/build/outputs/apk/debug/*.apk
