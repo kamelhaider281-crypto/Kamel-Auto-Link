@@ -1,52 +1,72 @@
 name: Build Kamel Auto Link APK
 
 on:
-  workflow_dispatch:
+workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Extract ZIP
-        run: |
-          mkdir -p build-src
-          unzip -q Kamel_Auto_Link_Phone_Build_Guide.zip -d build-src
+  - name: Download Gradle
+    run: |
+      curl -L https://services.gradle.org/distributions/gradle-8.9-bin.zip -o gradle.zip
+      unzip -q gradle.zip
 
-      - name: Locate project
-        run: |
-          echo "FILES FOUND:"
-          find build-src -maxdepth 5 -type f | head -100
+  - name: Extract and Build APK
+    run: |
+      set -e
 
-          PROJECT_FILE=$(find build-src -name settings.gradle.kts -print -quit)
+      mkdir -p build-src
 
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: settings.gradle.kts NOT FOUND"
-            exit 1
-          fi
+      ZIP_FILE=$(find . -maxdepth 2 -type f -name "*.zip" | head -n 1)
 
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "PROJECT FOUND: $PROJECT_DIR"
+      if [ -z "$ZIP_FILE" ]; then
+        echo "ERROR: No ZIP file found in repository"
+        exit 1
+      fi
 
-      - name: Build APK
-        run: |
-          echo "Building from: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
-          gradle assembleDebug
+      echo "ZIP FOUND: $ZIP_FILE"
+      unzip -q "$ZIP_FILE" -d build-src
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Kamel-Auto-Link-APK
-          path: build-src/**/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+      PROJECT_FILE=$(find build-src -type f -name "settings.gradle.kts" -print -quit)
+
+      if [ -z "$PROJECT_FILE" ]; then
+        echo "ERROR: settings.gradle.kts not found"
+        find build-src -maxdepth 4 -type f
+        exit 1
+      fi
+
+      PROJECT_DIR=$(dirname "$PROJECT_FILE")
+
+      echo "PROJECT FOUND: $PROJECT_DIR"
+
+      cd "$PROJECT_DIR"
+
+      ../gradle-8.9/bin/gradle assembleDebug
+
+      APK_PATH=$(find . -type f -name "*.apk" -path "*/outputs/apk/debug/*" -print -quit)
+
+      if [ -z "$APK_PATH" ]; then
+        echo "ERROR: APK was not generated"
+        exit 1
+      fi
+
+      mkdir -p "$GITHUB_WORKSPACE/apk-output"
+      cp "$APK_PATH" "$GITHUB_WORKSPACE/apk-output/Kamel-Auto-Link.apk"
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: Kamel-Auto-Link
+      path: apk-output/Kamel-Auto-Link.apk
+      if-no-files-found: error
